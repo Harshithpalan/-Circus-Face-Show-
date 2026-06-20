@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎪 Circus Face Show</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Boogaloo&family=Special+Elite&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --canvas:  #1a0308;
+  --aged:    #f2e8c9;
+  --brass:   #c9922a;
+  --crimson: #e8192c;
+  --cobalt:  #1432a0;
+  --chalk:   #f5f0e8;
+  --tent1:   #c9180a;
+  --tent2:   #f2e8c9;
+  --poster:  'Boogaloo',cursive;
+  --ticket:  'Special Elite',monospace;
+}
+
+html,body{
+  height:100%;overflow:hidden;
+  background:var(--canvas);
+  font-family:var(--poster);
+  cursor:none;
+}
+
+/* ── MAIN CIRCUS CANVAS ── */
+#circus{
+  position:fixed;inset:0;
+  width:100%;height:100%;
+  display:block;
+}
+
+/* ── VINTAGE CAMERA MIRROR ── */
+#mirrorWrap{
+  position:fixed;bottom:20px;right:20px;z-index:40;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+#mirrorOval{
+  position:relative;
+  width:108px;height:132px;
+  border-radius:50%;
+  overflow:hidden;
+  border:5px solid var(--brass);
+  box-shadow:
+    0 0 0 2px #8b6218,
+    0 0 0 5px var(--brass),
+    0 0 0 7px #8b6218,
+    0 4px 20px rgba(0,0,0,0.7);
+  background:#000;
+}
+#videoEl{
+  width:108px;height:132px;
+  object-fit:cover;
+  transform:scaleX(-1);
+  opacity:0.88;
+}
+#faceCanvas{
+  position:absolute;inset:0;
+  width:108px;height:132px;
+  pointer-events:none;
+  transform:scaleX(-1);
+  border-radius:50%;
+}
+#mirrorLabel{
+  font-family:var(--ticket);
+  font-size:9px;color:var(--brass);
+  letter-spacing:0.14em;text-transform:uppercase;
+  text-shadow:0 1px 4px rgba(0,0,0,0.8);
+}
+
+/* ── TICKER TAPE ── */
+#ticker{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;
+  height:36px;
+  background:linear-gradient(90deg,var(--tent1),#a81208,var(--tent1));
+  border-top:3px solid var(--brass);
+  display:flex;align-items:center;overflow:hidden;
+}
+#tickerInner{
+  font-family:var(--ticket);font-size:12px;
+  color:var(--aged);letter-spacing:0.1em;
+  white-space:nowrap;
+  animation:ticker 22s linear infinite;
+  padding-left:100%;
+}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+/* ── SCORE DISPLAY ── */
+#scoreWrap{
+  position:fixed;top:18px;right:24px;z-index:40;
+  text-align:right;pointer-events:none;
+}
+#scoreNum{
+  font-family:var(--poster);font-size:52px;
+  color:var(--chalk);
+  text-shadow:3px 3px 0 var(--crimson),6px 6px 0 rgba(0,0,0,0.4);
+  line-height:1;
+}
+#scoreLabel{
+  font-family:var(--ticket);font-size:10px;
+  color:var(--brass);letter-spacing:0.2em;text-transform:uppercase;
+}
+
+/* ── TITLE BANNER ── */
+#titleBanner{
+  position:fixed;top:0;left:0;right:0;z-index:40;
+  text-align:center;padding:8px;
+  pointer-events:none;
+}
+#titleText{
+  font-family:var(--poster);font-size:30px;
+  color:var(--aged);
+  text-shadow:2px 2px 0 var(--crimson),4px 4px 0 rgba(0,0,0,0.5);
+  letter-spacing:0.04em;
+}
+
+/* ── INSTRUCTION RIBBON ── */
+#ribbon{
+  position:fixed;top:60px;left:50%;transform:translateX(-50%);
+  z-index:40;
+  background:var(--cobalt);
+  border:3px solid var(--brass);
+  border-radius:4px;
+  padding:10px 24px;
+  text-align:center;
+  pointer-events:none;
+  opacity:1;
+  transition:opacity 1s;
+  max-width:480px;
+}
+#ribbon.hidden{opacity:0}
+#ribbon::before,#ribbon::after{
+  content:'✦';
+  color:var(--brass);
+  margin:0 8px;
+}
+#ribbonText{
+  font-family:var(--poster);font-size:15px;
+  color:var(--aged);letter-spacing:0.05em;
+}
+
+/* ── CONTROLS HINT ── */
+#controls{
+  position:fixed;bottom:42px;left:16px;z-index:40;
+  pointer-events:none;display:flex;flex-direction:column;gap:5px;
+}
+.ctrl{
+  display:flex;align-items:center;gap:8px;
+}
+.ctrl-icon{
+  font-size:16px;width:24px;text-align:center;
+}
+.ctrl-text{
+  font-family:var(--ticket);font-size:10px;
+  color:rgba(242,232,201,0.65);letter-spacing:0.06em;
+}
+
+/* ── LOADING ── */
+#loadScreen{
+  position:fixed;inset:0;z-index:999;
+  background:var(--canvas);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:20px;
+}
+#loadScreen.gone{display:none}
+#loadTitle{
+  font-family:var(--poster);font-size:36px;
+  color:var(--aged);
+  text-shadow:3px 3px 0 var(--crimson);
+}
+#loadMsg{
+  font-family:var(--ticket);font-size:11px;
+  color:var(--brass);letter-spacing:0.1em;
+}
+#loadBar{
+  width:260px;height:3px;
+  background:rgba(255,255,255,0.1);
+  border-radius:2px;overflow:hidden;
+}
+#loadFill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,var(--crimson),var(--brass));
+  transition:width 0.4s;
+}
+.load-emoji{font-size:44px;animation:bounce 0.8s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+
+/* ── COMBO FLASH ── */
+#comboFlash{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:50;pointer-events:none;
+  font-family:var(--poster);font-size:72px;
+  text-shadow:4px 4px 0 var(--crimson);
+  color:var(--aged);
+  opacity:0;
+  transition:opacity 0.1s;
+}
+#comboFlash.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loadScreen">
+  <div class="load-emoji">🎪</div>
+  <div id="loadTitle">CIRCUS FACE SHOW</div>
+  <div id="loadMsg">warming up the cannons…</div>
+  <div id="loadBar"><div id="loadFill"></div></div>
+</div>
+
+<!-- Main circus canvas -->
+<canvas id="circus"></canvas>
+
+<!-- Camera mirror -->
+<div id="mirrorWrap">
+  <div id="mirrorOval">
+    <video id="videoEl" autoplay muted playsinline></video>
+    <canvas id="faceCanvas"></canvas>
+  </div>
+  <div id="mirrorLabel">your face · the controller</div>
+</div>
+
+<!-- Score -->
+<div id="scoreWrap">
+  <div id="scoreNum">0</div>
+  <div id="scoreLabel">points</div>
+</div>
+
+<!-- Title -->
+<div id="titleBanner">
+  <div id="titleText">🎪 CIRCUS FACE SHOW 🎪</div>
+</div>
+
+<!-- Instruction ribbon -->
+<div id="ribbon">
+  <span id="ribbonText">Allow camera · Your face controls everything!</span>
+</div>
+
+<!-- Controls -->
+<div id="controls">
+  <div class="ctrl"><span class="ctrl-icon">👄</span><span class="ctrl-text">Mouth open → fire cannon</span></div>
+  <div class="ctrl"><span class="ctrl-icon">🤨</span><span class="ctrl-text">Raise brows → lift trapeze</span></div>
+  <div class="ctrl"><span class="ctrl-icon">↕️</span><span class="ctrl-text">Tilt head → aim cannon height</span></div>
+</div>
+
+<!-- Ticker tape -->
+<div id="ticker">
+  <div id="tickerInner">
+    🎪 WELCOME TO THE GREATEST SHOW ON EARTH &nbsp;&nbsp;✦&nbsp;&nbsp;
+    OPEN YOUR MOUTH TO FIRE THE CANNON &nbsp;&nbsp;✦&nbsp;&nbsp;
+    RAISE YOUR EYEBROWS TO CONTROL THE TRAPEZE &nbsp;&nbsp;✦&nbsp;&nbsp;
+    TILT YOUR HEAD TO AIM THE HEIGHT &nbsp;&nbsp;✦&nbsp;&nbsp;
+    HIT THE STARS FOR BONUS POINTS &nbsp;&nbsp;✦&nbsp;&nbsp;
+    🎭 TONIGHT ONLY — THE MOST SPECTACULAR FACE-CONTROLLED CARNIVAL IN HISTORY &nbsp;&nbsp;✦&nbsp;&nbsp;
+  </div>
+</div>
+
+<!-- Combo flash -->
+<div id="comboFlash"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  🎪 CIRCUS FACE SHOW ENGINE
+//  MediaPipe Face Mesh → mouth=cannon, brows=trapeze, tilt=height
+// ════════════════════════════════════════════════════════════
+
+const FACEAPI_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js';
+const CAM_UTIL_URL= 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1632432234/camera_utils.js';
+const FACEAPI_FB  = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+const WEIGHTS_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights';
+
+// ── CANVAS ──
+const C    = document.getElementById('circus');
+const ctx  = C.getContext('2d');
+const FC   = document.getElementById('faceCanvas');
+const fctx = FC.getContext('2d');
+const video= document.getElementById('videoEl');
+
+function resize(){C.width=window.innerWidth;C.height=window.innerHeight;}
+window.addEventListener('resize',resize);resize();
+
+// ── FACE STATE ──
+let mouthOpen   = 0;   // 0–1
+let browRaise   = 0;   // 0–1
+let headTilt    = 0;   // -1 (left) to +1 (right)
+let headNod     = 0;   // -1 (down) to +1 (up)
+let facePresent = false;
+let usingFallback=false;
+
+// Smoothed versions
+let mouthS=0, browS=0, tiltS=0, nodS=0;
+
+// ── GAME STATE ──
+let score       = 0;
+let combo       = 0;
+let gameTime    = 0;
+let animT       = 0;
+let paused      = false;
+
+// ── CANNON ──
+const CANNON = {
+  x: 0, y: 0,           // set in draw
+  angle: 0,             // radians, controlled by tilt+nod
+  power: 0.7,
+  barrelLen: 70,
+  wheelR: 28,
+};
+
+// ── CANNONBALL / CLOWN ──
+const clowns = [];  // fired projectiles
+const MAX_CLOWNS = 3;
+
+class Clown {
+  constructor(x,y,vx,vy){
+    this.x=x; this.y=y; this.vx=vx; this.vy=vy;
+    this.r=18; this.alive=true; this.trail=[];
+    this.spin=0; this.spinV=rand(-0.25,0.25);
+    this.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+    this.frame=0; this.hat=Math.random()>0.5;
+  }
+  update(){
+    this.trail.push({x:this.x,y:this.y});
+    if(this.trail.length>22)this.trail.shift();
+    this.vy+=0.22; // gravity
+    this.vx*=0.995;
+    this.x+=this.vx; this.y+=this.vy;
+    this.spin+=this.spinV;
+    this.frame++;
+    if(this.y>C.height+60||this.x<-100||this.x>C.width+100) this.alive=false;
+  }
+}
+
+// ── TRAPEZE ──
+const TRAPEZE = {
+  ropeLen: 0, // set in draw
+  angle: 0,   // swing angle (radians)
+  angleV: 0,
+  targetAngle: 0,
+  barW: 80,
+  anchorX: 0, anchorY: 0,
+  acrobatR: 16,
+  caught: false,
+  catchFlash: 0,
+};
+
+// ── TARGETS ── Stars and rings that appear
+const targets = [];
+const MAX_TARGETS = 6;
+
+class Target {
+  constructor(){
+    const W=C.width,H=C.height;
+    this.x = rand(W*0.25, W*0.85);
+    this.y = rand(H*0.12, H*0.72);
+    this.r = rand(22,38);
+    this.type = Math.random()>0.4 ? 'star' : 'ring';
+    this.hue  = rand(0,360);
+    this.spin = 0;
+    this.spinV= rand(-0.03,0.03);
+    this.pulse= rand(0,Math.PI*2);
+    this.alive= true;
+    this.flash= 0;
+    this.points= this.type==='star'?100:50;
+    this.spawnT= animT;
+    this.life  = rand(6,12); // seconds
+  }
+  update(){
+    this.spin+=this.spinV;
+    this.pulse+=0.05;
+    if(this.flash>0)this.flash-=0.08;
+    if(animT-this.spawnT>this.life)this.alive=false;
+  }
+}
+
+// ── SPARKS / PARTICLES ──
+const sparks=[];
+class Spark{
+  constructor(x,y,col,count=12){
+    this.x=x;this.y=y;this.col=col;
+    this.vx=rand(-6,6);this.vy=rand(-8,-1);
+    this.life=1;this.r=rand(2,5);
+  }
+  update(){this.x+=this.vx;this.y+=this.vy;this.vy+=0.3;this.life-=0.035;this.vx*=0.97;}
+}
+
+function burst(x,y,col,n=14){
+  for(let i=0;i<n;i++) sparks.push(new Spark(x,y,col));
+  if(sparks.length>300)sparks.splice(0,sparks.length-300);
+}
+
+// ── COLOURS ──
+const COLORS=['#e8192c','#f5a623','#1432a0','#2ecc71','#9b59b6','#f39c12'];
+
+// ── UTILS ──
+function rand(a,b){return a+Math.random()*(b-a)}
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function dist(ax,ay,bx,by){return Math.hypot(bx-ax,by-ay)}
+
+// ── HALFTONE HELPER ── gives circus poster feel
+function halftone(ctx,x,y,w,h,col,density=8){
+  ctx.save();
+  ctx.fillStyle=col;
+  for(let cx=x;cx<x+w;cx+=density){
+    for(let cy=y;cy<y+h;cy+=density){
+      const r=(density*0.4)*(0.5+0.5*Math.random());
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ── DRAW TENT BACKGROUND ──
+function drawTent(){
+  const W=C.width,H=C.height;
+
+  // Dark interior gradient
+  const bg=ctx.createRadialGradient(W/2,H*0.3,0,W/2,H*0.3,W*0.8);
+  bg.addColorStop(0,'#2a0510');
+  bg.addColorStop(1,'#0e0206');
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+
+  // Tent ceiling stripes — classic alternating
+  const stripes=14;
+  const sw=W/stripes;
+  for(let i=0;i<stripes;i++){
+    const even=i%2===0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(W/2,0);
+    ctx.lineTo(i*sw,H*0.22);
+    ctx.lineTo((i+1)*sw,H*0.22);
+    ctx.closePath();
+    ctx.fillStyle=even?'rgba(200,24,10,0.85)':'rgba(242,232,201,0.7)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Ceiling scallop edge
+  ctx.beginPath();
+  ctx.moveTo(0,H*0.22);
+  const scallops=20;
+  for(let i=0;i<=scallops;i++){
+    const sx=i*(W/scallops);
+    const sy=H*0.22+Math.sin((i+animT*0.3)*Math.PI)*12;
+    ctx.lineTo(sx,sy);
+  }
+  ctx.lineTo(W,0);ctx.lineTo(0,0);ctx.closePath();
+  ctx.fillStyle='rgba(180,20,8,0.6)';
+  ctx.fill();
+
+  // Circus lights strung across top
+  const bulbCount=18;
+  for(let i=0;i<bulbCount;i++){
+    const bx=50+i*(W-100)/(bulbCount-1);
+    const by=H*0.20+Math.sin(i*0.8)*10;
+    // Wire
+    if(i<bulbCount-1){
+      const nx=50+(i+1)*(W-100)/(bulbCount-1);
+      const ny=H*0.20+Math.sin((i+1)*0.8)*10;
+      ctx.beginPath();
+      ctx.moveTo(bx,by);
+      const sag=20+Math.sin(i*0.5)*10;
+      ctx.quadraticCurveTo((bx+nx)/2,(by+ny)/2+sag,nx,ny);
+      ctx.strokeStyle='rgba(0,0,0,0.5)';ctx.lineWidth=1.5;ctx.stroke();
+    }
+    // Bulb glow
+    const on=Math.sin(animT*2+i*0.7)>0;
+    const bulbH=[0,30,60,120,200,280][i%6];
+    const glow=ctx.createRadialGradient(bx,by,0,bx,by,on?28:10);
+    glow.addColorStop(0,on?`hsla(${bulbH},100%,80%,0.9)`:'rgba(200,180,100,0.3)');
+    glow.addColorStop(1,'transparent');
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.arc(bx,by,on?28:10,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(bx,by,5,0,Math.PI*2);
+    ctx.fillStyle=on?`hsl(${bulbH},100%,85%)`:'rgba(200,180,100,0.5)';
+    ctx.fill();
+  }
+
+  // Sawdust ground
+  const ground=ctx.createLinearGradient(0,H*0.82,0,H*0.9);
+  ground.addColorStop(0,'#6b3d1a');ground.addColorStop(1,'#3d2010');
+  ctx.fillStyle=ground;
+  ctx.fillRect(0,H*0.82,W,H*0.18);
+
+  // Ground line
+  ctx.beginPath();ctx.moveTo(0,H*0.82);ctx.lineTo(W,H*0.82);
+  ctx.strokeStyle='#8b5a2b';ctx.lineWidth=2;ctx.stroke();
+
+  // Sawdust dots
+  ctx.save();
+  ctx.fillStyle='rgba(180,140,80,0.3)';
+  for(let i=0;i<60;i++){
+    const dx=((i*137+animT*8)%W);
+    const dy=H*0.83+((i*97)%(H*0.12));
+    ctx.beginPath();ctx.arc(dx,dy,1+Math.random()*2,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+
+  // Side curtains
+  drawCurtain(0,H*0.15,120,H*0.7,'left');
+  drawCurtain(W,H*0.15,120,H*0.7,'right');
+
+  // Halftone overlay on ceiling for print feel
+  ctx.save();ctx.globalAlpha=0.08;
+  halftone(ctx,0,0,W,H*0.25,'#ffffff',10);
+  ctx.restore();
+}
+
+function drawCurtain(x,y,w,h,side){
+  const folds=5;
+  ctx.save();
+  for(let i=0;i<folds;i++){
+    const p=i/folds;
+    const fx=side==='left'?x+p*w:x-p*w;
+    const fw=w/folds;
+    const g=ctx.createLinearGradient(fx,0,fx+(side==='left'?fw:-fw),0);
+    const bright=i%2===0?'#8b0000':'#6b0000';
+    const dark='#3d0000';
+    g.addColorStop(0,bright);g.addColorStop(0.5,dark);g.addColorStop(1,bright);
+    ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.moveTo(side==='left'?x:x,y);
+    ctx.lineTo(fx,y);
+    ctx.lineTo(fx+(side==='left'?fw:-fw),y+h);
+    ctx.lineTo(side==='left'?x:x,y+h);
+    ctx.closePath();ctx.fill();
+  }
+  // Gold trim
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(side==='left'?x+w:x-w,y);
+  ctx.lineTo(side==='left'?x+w:x-w,y+h);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── DRAW CANNON ──
+function drawCannon(){
+  const W=C.width,H=C.height;
+  const cx=W*0.12, cy=H*0.78;
+  CANNON.x=cx; CANNON.y=cy;
+
+  // Cannon angle: headTilt controls left-right, headNod controls vertical
+  const targetAngle = -Math.PI*0.4 + tiltS*0.3 - nodS*0.35;
+  CANNON.angle=lerp(CANNON.angle,targetAngle,0.12);
+
+  ctx.save();
+  ctx.translate(cx,cy);
+
+  // Wheels
+  ctx.save();
+  ctx.fillStyle='#3d2010';
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=4;
+  // Back wheel
+  ctx.beginPath();ctx.arc(-10,CANNON.wheelR,CANNON.wheelR,0,Math.PI*2);
+  ctx.fill();ctx.stroke();
+  // Spokes
+  for(let s=0;s<6;s++){
+    const sa=s*Math.PI/3+animT*0.5;
+    ctx.beginPath();
+    ctx.moveTo(-10,CANNON.wheelR);
+    ctx.lineTo(-10+Math.cos(sa)*CANNON.wheelR,CANNON.wheelR+Math.sin(sa)*CANNON.wheelR);
+    ctx.strokeStyle='#c9922a';ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.restore();
+
+  // Cannon body
+  ctx.rotate(CANNON.angle);
+  // Body gradient
+  const cg=ctx.createLinearGradient(0,-18,0,18);
+  cg.addColorStop(0,'#555');cg.addColorStop(0.4,'#222');cg.addColorStop(1,'#111');
+  ctx.fillStyle=cg;
+  ctx.beginPath();
+  ctx.ellipse(0,0,18,20,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(0,-15,CANNON.barrelLen,30,6);
+  ctx.fill();
+
+  // Gold bands
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=3;
+  [15,35,55].forEach(bx=>{
+    ctx.beginPath();ctx.moveTo(bx,-15);ctx.lineTo(bx,15);ctx.stroke();
+  });
+
+  // Muzzle
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath();ctx.ellipse(CANNON.barrelLen,0,10,14,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=2;ctx.stroke();
+
+  // Fire glow when mouth open
+  if(mouthS>0.3){
+    const fireR=mouthS*40;
+    const fg=ctx.createRadialGradient(CANNON.barrelLen,0,0,CANNON.barrelLen,0,fireR);
+    fg.addColorStop(0,'rgba(255,240,100,0.9)');
+    fg.addColorStop(0.3,'rgba(255,120,0,0.6)');
+    fg.addColorStop(1,'transparent');
+    ctx.fillStyle=fg;
+    ctx.beginPath();ctx.arc(CANNON.barrelLen,0,fireR,0,Math.PI*2);ctx.fill();
+
+    // Flame tongues
+    for(let f=0;f<5;f++){
+      const fa=(-0.5+f*0.25)*Math.PI*0.6;
+      const fl=20+mouthS*30+Math.sin(animT*8+f)*10;
+      ctx.save();
+      ctx.rotate(fa);
+      ctx.fillStyle=`rgba(255,${100+f*30},0,${0.4+mouthS*0.4})`;
+      ctx.beginPath();
+      ctx.moveTo(CANNON.barrelLen,0);
+      ctx.quadraticCurveTo(CANNON.barrelLen+fl*0.6,fl*0.3,CANNON.barrelLen+fl,0);
+      ctx.quadraticCurveTo(CANNON.barrelLen+fl*0.6,-fl*0.3,CANNON.barrelLen,0);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+
+  // "BOOM" label on cannon
+  ctx.save();
+  ctx.translate(cx-8,cy+48);
+  ctx.font='bold 13px Boogaloo';
+  ctx.fillStyle='#c9922a';
+  ctx.textAlign='center';
+  ctx.fillText('⚡ CANNON ⚡',0,0);
+  ctx.restore();
+}
+
+// ── FIRE CLOWN ──
+let lastFire=0, mouthWasOpen=false;
+function checkFire(){
+  const open=mouthS>0.45;
+  const now=animT;
+  if(open && !mouthWasOpen && now-lastFire>0.8 && clowns.length<MAX_CLOWNS){
+    // Muzzle world position
+    const mx=CANNON.x+Math.cos(CANNON.angle)*CANNON.barrelLen;
+    const my=CANNON.y+Math.sin(CANNON.angle)*CANNON.barrelLen;
+    const speed=10+mouthS*8;
+    const vx=Math.cos(CANNON.angle)*speed;
+    const vy=Math.sin(CANNON.angle)*speed;
+    clowns.push(new Clown(mx,my,vx,vy));
+    burst(mx,my,'#ff6600',20);
+    lastFire=now;
+
+    // Screen shake
+    shakeAmt=5+mouthS*8; shakeT=0.3;
+  }
+  mouthWasOpen=open;
+}
+
+// ── SCREEN SHAKE ──
+let shakeAmt=0,shakeT=0;
+
+// ── DRAW CLOWNS ──
+function drawClown(cl){
+  if(!cl.alive)return;
+  ctx.save();
+  ctx.translate(cl.x,cl.y);
+  ctx.rotate(cl.spin);
+
+  // Trail
+  cl.trail.forEach((p,i)=>{
+    const a=i/cl.trail.length*0.35;
+    const tr=cl.r*(i/cl.trail.length)*0.6;
+    ctx.beginPath();
+    ctx.arc(cl.x-cl.x+p.x-cl.x,cl.y-cl.y+p.y-cl.y,tr,0,Math.PI*2);
+    // draw relative to translated origin
+    ctx.restore();ctx.save();
+    ctx.fillStyle=`rgba(255,100,50,${a})`;
+    ctx.beginPath();ctx.arc(p.x,p.y,tr,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(cl.x,cl.y);ctx.rotate(cl.spin);
+  });
+
+  ctx.save();ctx.translate(cl.x,cl.y);ctx.rotate(cl.spin);
+
+  // Body
+  ctx.fillStyle=cl.color;
+  ctx.beginPath();ctx.ellipse(0,6,cl.r*0.75,cl.r,0,0,Math.PI*2);ctx.fill();
+  // Ruffled collar
+  for(let r=0;r<8;r++){
+    const ra=r*Math.PI/4+animT*3;
+    ctx.fillStyle=r%2?'#fff':'#f5a623';
+    ctx.beginPath();
+    ctx.arc(Math.cos(ra)*cl.r*0.7,Math.sin(ra)*cl.r*0.7-2,5,0,Math.PI*2);
+    ctx.fill();
+  }
+  // Head
+  ctx.fillStyle='#ffd5a8';
+  ctx.beginPath();ctx.arc(0,-cl.r*0.8,cl.r*0.72,0,Math.PI*2);ctx.fill();
+  // Red nose
+  ctx.fillStyle='#e8192c';
+  ctx.beginPath();ctx.arc(0,-cl.r*0.8,5,0,Math.PI*2);ctx.fill();
+  // Eyes
+  ['#111','#111'].forEach((c,i)=>{
+    ctx.fillStyle=c;
+    ctx.beginPath();ctx.arc(-6+i*12,-cl.r*0.95,3,0,Math.PI*2);ctx.fill();
+  });
+  // Smile
+  ctx.strokeStyle='#111';ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(0,-cl.r*0.8,8,0.2,Math.PI-0.2);ctx.stroke();
+  // Hat
+  if(cl.hat){
+    ctx.fillStyle='#1432a0';
+    ctx.fillRect(-10,-cl.r*1.65,20,cl.r*0.6);
+    ctx.fillRect(-14,-cl.r*1.12,28,5);
+    // hat stripe
+    ctx.fillStyle='#f5a623';
+    ctx.fillRect(-10,-cl.r*1.3,20,4);
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+// ── TRAPEZE ──
+function drawTrapeze(){
+  const W=C.width,H=C.height;
+  const ax=W*0.7, ay=H*0.08;
+  TRAPEZE.anchorX=ax; TRAPEZE.anchorY=ay;
+  TRAPEZE.ropeLen=H*0.42;
+
+  // Brow raise controls trapeze lift (raise brows = acrobat goes UP = shorter effective rope)
+  const targetAngle=-0.5+browS*1.0 + Math.sin(animT*0.6)*0.15;
+  TRAPEZE.targetAngle=targetAngle;
+  // Pendulum physics with face-driven push
+  const pull=(TRAPEZE.targetAngle-TRAPEZE.angle)*0.04;
+  TRAPEZE.angleV+=pull;
+  TRAPEZE.angleV*=0.96; // damping
+  TRAPEZE.angle+=TRAPEZE.angleV;
+
+  // Rope end
+  const rx=ax+Math.sin(TRAPEZE.angle)*TRAPEZE.ropeLen;
+  const ry=ay+Math.cos(TRAPEZE.angle)*TRAPEZE.ropeLen;
+
+  // Support beam
+  ctx.strokeStyle='#6b3d1a';ctx.lineWidth=12;
+  ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(ax-W*0.22,ay-10);ctx.lineTo(ax+W*0.18,ay-10);ctx.stroke();
+  // Beam gold trim
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(ax-W*0.22,ay-10);ctx.lineTo(ax+W*0.18,ay-10);ctx.stroke();
+
+  // Ropes
+  ctx.strokeStyle='#c9a060';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(ax-22,ay);ctx.lineTo(rx-22,ry);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ax+22,ay);ctx.lineTo(rx+22,ry);ctx.stroke();
+
+  // Bar
+  ctx.strokeStyle='#8b5a2b';ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(rx-22,ry);ctx.lineTo(rx+22,ry);ctx.stroke();
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(rx-22,ry);ctx.lineTo(rx+22,ry);ctx.stroke();
+
+  // Acrobat hanging from bar
+  const acrY=ry+TRAPEZE.acrobatR*2.5;
+  drawAcrobat(rx,ry,acrY);
+
+  // Brow indicator
+  ctx.save();
+  ctx.font='12px Boogaloo';
+  ctx.fillStyle='rgba(201,146,42,0.7)';
+  ctx.textAlign='center';
+  ctx.fillText('🤨 TRAPEZE',ax,ay-18);
+  ctx.restore();
+
+  return {x:rx,y:acrY}; // acrobat catch position
+}
+
+function drawAcrobat(bx,by,ay){
+  ctx.save();
+  ctx.translate(bx,ay);
+  // Costume
+  ctx.fillStyle='#9b59b6';
+  ctx.beginPath();ctx.ellipse(0,0,10,14,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f5a623';
+  ctx.beginPath();ctx.ellipse(0,0,10,5,0,0,Math.PI*2);ctx.fill();
+  // Head
+  ctx.fillStyle='#ffd5a8';
+  ctx.beginPath();ctx.arc(0,-18,11,0,Math.PI*2);ctx.fill();
+  // Hair
+  ctx.fillStyle='#ffcc00';
+  ctx.beginPath();ctx.arc(0,-24,8,Math.PI,Math.PI*2);ctx.fill();
+  // Arms up (holding bar)
+  ctx.strokeStyle='#ffd5a8';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-8,-5);ctx.lineTo(-16,-22);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(16,-22);ctx.stroke();
+  // Legs split pose
+  ctx.beginPath();ctx.moveTo(-4,12);ctx.lineTo(-16,28);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(4,12);ctx.lineTo(16,28);ctx.stroke();
+  // Sparkles when browS high
+  if(browS>0.6){
+    for(let s=0;s<4;s++){
+      const sa=s*Math.PI/2+animT*4;
+      ctx.fillStyle=`hsla(${s*60+animT*60},100%,80%,${0.6+browS*0.4})`;
+      ctx.beginPath();ctx.arc(Math.cos(sa)*22,Math.sin(sa)*22-5,3,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ── DRAW TARGETS ──
+function drawTarget(tg){
+  if(!tg.alive)return;
+  ctx.save();
+  ctx.translate(tg.x,tg.y);
+
+  const age=animT-tg.spawnT;
+  const lifeRem=1-(age/tg.life);
+  const pulse=1+Math.sin(tg.pulse)*0.12;
+
+  if(tg.type==='star'){
+    ctx.save();
+    ctx.rotate(tg.spin);
+    ctx.scale(pulse,pulse);
+    const pts=5,outer=tg.r,inner=tg.r*0.45;
+    ctx.beginPath();
+    for(let i=0;i<pts*2;i++){
+      const a=i*Math.PI/pts-Math.PI/2;
+      const r=i%2===0?outer:inner;
+      i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+    }
+    ctx.closePath();
+    ctx.fillStyle=tg.flash>0?'#ffffff':`hsl(${tg.hue},90%,65%)`;
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;ctx.stroke();
+    ctx.restore();
+    // Points label
+    ctx.font=`bold ${tg.r*0.6}px Boogaloo`;
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('100',0,0);
+  } else {
+    // Ring
+    ctx.rotate(tg.spin);
+    for(let ring=3;ring>=1;ring--){
+      ctx.beginPath();ctx.arc(0,0,tg.r*(ring/3)*pulse,0,Math.PI*2);
+      const col=tg.flash>0?'#ffffff':[`hsl(${tg.hue},90%,65%)`,`hsl(${tg.hue+40},80%,55%)`,`hsl(${tg.hue+80},70%,45%)`][ring-1];
+      ctx.strokeStyle=col;ctx.lineWidth=ring===3?3:5;ctx.stroke();
+    }
+    ctx.font=`bold ${tg.r*0.55}px Boogaloo`;
+    ctx.fillStyle='rgba(255,255,255,0.8)';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('50',0,0);
+  }
+
+  // Fade out near end
+  ctx.globalAlpha=Math.min(lifeRem*4,1);
+  ctx.restore();
+}
+
+// ── COLLISION CHECK ──
+function checkHits(acrobatPos){
+  clowns.forEach(cl=>{
+    if(!cl.alive)return;
+    // vs targets
+    targets.forEach(tg=>{
+      if(!tg.alive)return;
+      if(dist(cl.x,cl.y,tg.x,tg.y)<cl.r+tg.r){
+        tg.alive=false;
+        combo++;
+        const pts=tg.points*(combo>3?2:1);
+        score+=pts;
+        burst(tg.x,tg.y,`hsl(${tg.hue},90%,65%)`,20);
+        showCombo(combo,tg.x,tg.y,pts);
+        cl.alive=false;
+        updateScore();
+      }
+    });
+    // vs acrobat
+    if(acrobatPos && dist(cl.x,cl.y,acrobatPos.x,acrobatPos.y)<cl.r+TRAPEZE.acrobatR+10){
+      TRAPEZE.catchFlash=1;
+      score+=250;combo++;
+      burst(acrobatPos.x,acrobatPos.y,'#ffff00',30);
+      showCombo(combo,acrobatPos.x,acrobatPos.y,250,'⭐ ACROBAT CATCH!');
+      cl.alive=false;
+      updateScore();
+    }
+  });
+
+  // Clean dead clowns
+  for(let i=clowns.length-1;i>=0;i--){
+    if(!clowns[i].alive)clowns.splice(i,1);
+    else if(clowns[i].y>C.height+80){clowns.splice(i,1);combo=0;}
+  }
+}
+
+// ── SCORE ──
+function updateScore(){
+  document.getElementById('scoreNum').textContent=score;
+}
+
+const floatTexts=[];
+function showCombo(c,x,y,pts,msg){
+  floatTexts.push({x,y,pts,msg:msg||(c>3?`×${c} COMBO!`:''),life:1,vy:-2});
+  // Flash combo
+  if(c>=3){
+    const el=document.getElementById('comboFlash');
+    const msgs=['','','','TRIPLE!','QUAD!!','AMAZING!','INSANE!!','LEGENDARY!'];
+    el.textContent=msgs[Math.min(c,msgs.length-1)]||`×${c}!!`;
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'),800);
+  }
+}
+
+function drawFloatTexts(){
+  for(let i=floatTexts.length-1;i>=0;i--){
+    const ft=floatTexts[i];
+    ctx.save();
+    ctx.globalAlpha=ft.life;
+    ctx.font=`bold ${28+ft.pts/20}px Boogaloo`;
+    ctx.textAlign='center';
+    ctx.fillStyle='#ffff44';
+    ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=3;
+    ctx.strokeText(`+${ft.pts}`,ft.x,ft.y);
+    ctx.fillText(`+${ft.pts}`,ft.x,ft.y);
+    if(ft.msg){
+      ctx.font='bold 20px Boogaloo';
+      ctx.fillStyle='#ff6600';
+      ctx.strokeText(ft.msg,ft.x,ft.y-26);
+      ctx.fillText(ft.msg,ft.x,ft.y-26);
+    }
+    ctx.restore();
+    ft.y+=ft.vy; ft.life-=0.025;
+    if(ft.life<=0)floatTexts.splice(i,1);
+  }
+}
+
+// ── SPARKS ──
+function drawSparks(){
+  sparks.forEach(s=>{
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r*s.life,0,Math.PI*2);
+    ctx.fillStyle=s.col||'#ff6600';
+    ctx.globalAlpha=s.life*0.8;
+    ctx.fill();
+    ctx.globalAlpha=1;
+  });
+  for(let i=sparks.length-1;i>=0;i--){
+    sparks[i].update();
+    if(sparks[i].life<=0)sparks.splice(i,1);
+  }
+}
+
+// ── TARGET SPAWNER ──
+let lastTargetSpawn=0;
+function maybeSpawnTarget(){
+  if(targets.filter(t=>t.alive).length<MAX_TARGETS && animT-lastTargetSpawn>1.8){
+    targets.push(new Target());
+    lastTargetSpawn=animT;
+  }
+  // Cull dead
+  for(let i=targets.length-1;i>=0;i--){
+    if(!targets[i].alive)targets.splice(i,1);
+  }
+}
+
+// ── HEAD POSITION INDICATOR ──
+function drawHeadIndicator(){
+  const W=C.width,H=C.height;
+  // Tilt dial bottom-center-left area
+  const ix=W*0.38,iy=H*0.92;
+  ctx.save();
+  ctx.globalAlpha=0.55;
+  ctx.translate(ix,iy);
+  // Arc
+  ctx.beginPath();ctx.arc(0,0,28,-Math.PI*0.8,Math.PI*0.8);
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=2;ctx.stroke();
+  // Needle
+  const needleA=tiltS*0.7;
+  ctx.strokeStyle='#e8192c';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.lineTo(Math.sin(needleA)*26,-Math.cos(needleA)*18);ctx.stroke();
+  // Center dot
+  ctx.fillStyle='#c9922a';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+  ctx.font='9px Special Elite';
+  ctx.fillStyle='rgba(242,232,201,0.8)';
+  ctx.textAlign='center';ctx.fillText('TILT',0,22);
+  ctx.restore();
+}
+
+// ── MOUTH METER ──
+function drawMouthMeter(){
+  const W=C.width,H=C.height;
+  const mx=W*0.12,my=H*0.88;
+  ctx.save();
+  ctx.translate(mx,my);
+  // Bar bg
+  ctx.fillStyle='rgba(0,0,0,0.4)';
+  ctx.fillRect(-30,-6,60,12);
+  // Fill
+  const fillW=mouthS*58;
+  const gc=ctx.createLinearGradient(-29,0,29,0);
+  gc.addColorStop(0,'#1432a0');gc.addColorStop(0.6,'#f5a623');gc.addColorStop(1,'#e8192c');
+  ctx.fillStyle=gc;
+  ctx.fillRect(-29,-5,fillW,10);
+  // Border
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=1.5;
+  ctx.strokeRect(-30,-6,60,12);
+  ctx.font='9px Special Elite';
+  ctx.fillStyle='rgba(242,232,201,0.8)';
+  ctx.textAlign='center';
+  ctx.fillText('👄 OPEN TO FIRE',0,20);
+  ctx.restore();
+}
+
+// ── BROW METER ──
+function drawBrowMeter(){
+  const W=C.width,H=C.height;
+  const bx=W*0.7,by=H*0.88;
+  ctx.save();
+  ctx.translate(bx,by);
+  const h=50*browS+5;
+  ctx.fillStyle='rgba(0,0,0,0.4)';
+  ctx.fillRect(-8,-55,16,55);
+  const vg=ctx.createLinearGradient(0,0,0,-55);
+  vg.addColorStop(0,'#1432a0');vg.addColorStop(1,'#9b59b6');
+  ctx.fillStyle=vg;
+  ctx.fillRect(-7,-h,14,h);
+  ctx.strokeStyle='#c9922a';ctx.lineWidth=1.5;
+  ctx.strokeRect(-8,-55,16,55);
+  ctx.font='9px Special Elite';
+  ctx.fillStyle='rgba(242,232,201,0.8)';
+  ctx.textAlign='center';
+  ctx.fillText('🤨 BROW',0,14);
+  ctx.restore();
+}
+
+// ── FACE OVERLAY ON CAMERA ──
+function drawFaceOverlay(det){
+  fctx.clearRect(0,0,FC.width,FC.height);
+  if(!det)return;
+
+  // Simple indicators
+  fctx.strokeStyle='rgba(201,146,42,0.6)';fctx.lineWidth=1;
+  fctx.beginPath();
+  fctx.arc(FC.width/2,FC.height/2,FC.width*0.38,0,Math.PI*2);
+  fctx.stroke();
+
+  // Mouth open arc
+  const mo=Math.min(mouthS,1);
+  fctx.strokeStyle=`rgba(232,25,44,${0.4+mo*0.5})`;fctx.lineWidth=2;
+  fctx.beginPath();
+  fctx.arc(FC.width/2,FC.height*0.65,12,0,Math.PI*2*mo);
+  fctx.stroke();
+}
+
+// ── MAIN LOOP ──
+function loop(){
+  animT+=0.016;gameTime+=0.016;
+
+  // Smooth face inputs
+  mouthS=lerp(mouthS,mouthOpen,0.18);
+  browS =lerp(browS,browRaise,0.15);
+  tiltS =lerp(tiltS,headTilt,0.12);
+  nodS  =lerp(nodS,headNod,0.12);
+
+  // Screen shake
+  let sx=0,sy=0;
+  if(shakeT>0){
+    sx=(Math.random()-0.5)*shakeAmt;
+    sy=(Math.random()-0.5)*shakeAmt;
+    shakeT-=0.016;shakeAmt*=0.88;
+    if(shakeT<=0)shakeAmt=0;
+  }
+
+  ctx.save();
+  ctx.translate(sx,sy);
+
+  // Clear
+  ctx.clearRect(-10,-10,C.width+20,C.height+20);
+
+  // Draw scene
+  drawTent();
+  maybeSpawnTarget();
+  targets.forEach(tg=>{tg.update();drawTarget(tg);});
+  const acroPos=drawTrapeze();
+  drawCannon();
+  checkFire();
+
+  // Update and draw clowns
+  clowns.forEach(cl=>{cl.update();drawClown(cl);});
+
+  // Collisions
+  checkHits(acroPos);
+
+  // Particles
+  drawSparks();
+  drawFloatTexts();
+
+  // HUD overlays
+  drawMouthMeter();
+  drawBrowMeter();
+  drawHeadIndicator();
+
+  // Trapeze catch flash
+  if(TRAPEZE.catchFlash>0){
+    ctx.fillStyle=`rgba(255,255,100,${TRAPEZE.catchFlash*0.3})`;
+    ctx.fillRect(0,0,C.width,C.height);
+    TRAPEZE.catchFlash-=0.06;
+  }
+
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  FACE TRACKING — MediaPipe Face Mesh → fallback face-api
+// ════════════════════════════════════════════════════════════
+
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=src;s.onload=res;s.onerror=rej;
+    document.head.appendChild(s);
+  });
+}
+function progress(p,msg){
+  document.getElementById('loadFill').style.width=p+'%';
+  document.getElementById('loadMsg').textContent=msg;
+}
+
+// ── MediaPipe Face Mesh processing ──
+function processMeshResults(results){
+  FC.width=108;FC.height=132;
+  if(!results.multiFaceLandmarks||results.multiFaceLandmarks.length===0){
+    facePresent=false;
+    mouthOpen=lerp(mouthOpen,0,0.1);
+    browRaise=lerp(browRaise,0,0.1);
+    return;
+  }
+  facePresent=true;
+  const lm=results.multiFaceLandmarks[0];
+
+  // ── MOUTH OPEN ──
+  // Upper lip: 13, Lower lip: 14  (inner)
+  // Also use 82 (upper) 87 (lower) outer
+  const upperLip=lm[13],lowerLip=lm[14];
+  const lipDist=Math.abs(lowerLip.y-upperLip.y);
+  // Normalize by face height (nose tip 4 to chin 152)
+  const faceH=Math.abs(lm[152].y-lm[4].y)||0.3;
+  const rawMouth=clamp((lipDist/faceH-0.01)/0.12,0,1);
+  mouthOpen=lerp(mouthOpen,rawMouth,0.2);
+
+  // ── EYEBROW RAISE ──
+  // Left brow: 65, left eye top: 159
+  // Right brow: 295, right eye top: 386
+  const lBrow=lm[65],lEye=lm[159];
+  const rBrow=lm[295],rEye=lm[386];
+  const lBrowDist=lEye.y-lBrow.y;
+  const rBrowDist=rEye.y-rBrow.y;
+  const avgBrow=(lBrowDist+rBrowDist)/2;
+  const rawBrow=clamp((avgBrow/faceH-0.035)/0.07,0,1);
+  browRaise=lerp(browRaise,rawBrow,0.18);
+
+  // ── HEAD TILT (roll) ──
+  // Use eye corners: left eye outer=33, right eye outer=263
+  const le=lm[33],re=lm[263];
+  const tiltRad=Math.atan2(re.y-le.y,re.x-le.x);
+  headTilt=lerp(headTilt,clamp(tiltRad*3,-1,1),0.15);
+
+  // ── HEAD NOD (pitch) ──
+  // Nose tip (4) vs midpoint between eyes (168)
+  const nose=lm[4],midEye=lm[168];
+  const nodRaw=(nose.y-midEye.y)/faceH;
+  headNod=lerp(headNod,clamp((nodRaw-0.25)*4,-1,1),0.15);
+
+  drawFaceOverlay(lm);
+}
+
+// ── face-api.js fallback ──
+async function setupFaceApiFallback(){
+  usingFallback=true;
+  await faceapi.nets.tinyFaceDetector.loadFromUri(WEIGHTS_URL);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(WEIGHTS_URL);
+  await faceapi.nets.faceExpressionNet.loadFromUri(WEIGHTS_URL);
+
+  async function detectFaceApi(){
+    if(!facePresent&&false)return; // always try
+    try{
+      FC.width=108;FC.height=132;
+      const det=await faceapi
+        .detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:224}))
+        .withFaceLandmarks()
+        .withFaceExpressions();
+
+      if(det){
+        facePresent=true;
+        const lm=det.landmarks;
+        const pts=lm.positions;
+        const fh=det.detection.box.height||100;
+
+        // Mouth open: top lip center - bottom lip center
+        const topLip=pts[62],botLip=pts[66];
+        const mDist=Math.abs(botLip.y-topLip.y);
+        mouthOpen=lerp(mouthOpen,clamp((mDist/fh-0.01)/0.18,0,1),0.2);
+
+        // Brow raise: left brow tip vs left eye top
+        const lBrow=pts[19],lEyeT=pts[37];
+        const rBrow=pts[24],rEyeT=pts[44];
+        const browDist=((lEyeT.y-lBrow.y)+(rEyeT.y-rBrow.y))/2;
+        browRaise=lerp(browRaise,clamp((browDist/fh-0.02)/0.10,0,1),0.18);
+
+        // Tilt
+        const leP=pts[36],reP=pts[45];
+        const tR=Math.atan2(reP.y-leP.y,reP.x-leP.x);
+        headTilt=lerp(headTilt,clamp(tR*3,-1,1),0.15);
+
+        // Nod via expression (surprised/happy affect brow)
+        const expr=det.expressions;
+        headNod=lerp(headNod,clamp(expr.surprised*1.5-0.5,-1,1),0.12);
+      }else{
+        facePresent=false;
+        mouthOpen=lerp(mouthOpen,0,0.08);
+        browRaise=lerp(browRaise,0,0.08);
+      }
+    }catch(e){}
+    setTimeout(detectFaceApi,200);
+  }
+  detectFaceApi();
+}
+
+// ── DEMO autonomous mode ──
+function demoMode(){
+  let dt=0;
+  function demoPulse(){
+    dt+=0.016;
+    // Simulate face control
+    mouthOpen=Math.max(0,Math.sin(dt*0.9)*(0.5+Math.sin(dt*0.3)*0.3));
+    browRaise=Math.max(0,Math.sin(dt*0.7+1));
+    headTilt=Math.sin(dt*0.4)*0.6;
+    headNod=Math.sin(dt*0.5+0.5)*0.5;
+    requestAnimationFrame(demoPulse);
+  }
+  demoPulse();
+}
+
+// ── MAIN INIT ──
+async function init(){
+  progress(5,'Opening camera…');
+  let cameraOk=false;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}
+    });
+    video.srcObject=stream;
+    await new Promise(r=>video.onloadedmetadata=r);
+    video.play();
+    cameraOk=true;
+  }catch(e){
+    progress(40,'No camera — running demo mode');
+    setTimeout(()=>{
+      document.getElementById('loadScreen').classList.add('gone');
+      showRibbon('Demo mode — no camera detected. Press F5 to try again!');
+      demoMode();
+      loop();
+    },1000);
+    return;
+  }
+
+  // Try MediaPipe Face Mesh first
+  progress(20,'Loading MediaPipe Face Mesh…');
+  try{
+    await loadScript(FACEAPI_URL);
+    progress(55,'Initializing face mesh…');
+
+    const faceMesh=new window.FaceMesh({
+      locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${f}`
+    });
+    faceMesh.setOptions({
+      maxNumFaces:1,
+      refineLandmarks:false,
+      minDetectionConfidence:0.6,
+      minTrackingConfidence:0.5,
+    });
+    faceMesh.onResults(processMeshResults);
+
+    progress(80,'Starting face tracking…');
+
+    // Frame pump
+    async function pump(){
+      if(video.readyState>=2){
+        const tmp=document.createElement('canvas');
+        tmp.width=video.videoWidth;tmp.height=video.videoHeight;
+        const tc=tmp.getContext('2d');
+        tc.save();tc.scale(-1,1);tc.drawImage(video,-tmp.width,0,tmp.width,tmp.height);tc.restore();
+        await faceMesh.send({image:tmp});
+      }
+      requestAnimationFrame(pump);
+    }
+    await faceMesh.initialize();
+    progress(95,'Face mesh ready!');
+    pump();
+  }catch(e){
+    // Fallback to face-api.js
+    progress(40,'MediaPipe failed — trying face-api.js…');
+    try{
+      await loadScript(FACEAPI_FB);
+      progress(70,'Loading face-api models…');
+      await setupFaceApiFallback();
+      progress(95,'Face detection ready (fallback mode)');
+    }catch(e2){
+      progress(100,'Running in demo mode');
+      demoMode();
+    }
+  }
+
+  setTimeout(()=>{
+    document.getElementById('loadScreen').classList.add('gone');
+    showRibbon('Open your mouth to fire! Raise brows for trapeze!');
+    loop();
+  },500);
+}
+
+function showRibbon(msg,dur=5000){
+  const r=document.getElementById('ribbon');
+  document.getElementById('ribbonText').textContent=msg;
+  r.classList.remove('hidden');
+  setTimeout(()=>r.classList.add('hidden'),dur);
+}
+
+// Periodic tips
+const tips=[
+  '👄 Open wide to fire the cannon at targets!',
+  '🤨 Raise both eyebrows to swing the trapeze higher!',
+  '↕️ Tilt your head left/right to aim the cannon!',
+  '⭐ Hit the acrobat with a clown for 250 points!',
+  '🎯 Stars are worth 100pts — rings are 50pts!',
+  '🔥 Combos multiply your points — keep hitting!',
+];
+let tipIdx=0;
+setInterval(()=>{
+  if(score>0||gameTime>15){
+    showRibbon(tips[tipIdx%tips.length],4000);
+    tipIdx++;
+  }
+},12000);
+
+init();
+</script>
+</body>
+</html>
